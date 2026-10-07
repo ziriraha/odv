@@ -150,6 +150,6 @@ var switchCmd = &cobra.Command{
 }
 
 func init() {
-	switchCmd.Flags().StringSliceP("exclude", "e", nil, "Exclude repo(s) by name, comma-separated (e.g. --exclude enterprise,odoo).")
+	switchCmd.Flags().StringSliceVarP(&switchExclude, "exclude", "e", nil, "Exclude repo(s) by name, comma-separated (e.g. --exclude enterprise,odoo).")
 	rootCmd.AddCommand(switchCmd)
 }
