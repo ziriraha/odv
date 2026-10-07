@@ -128,5 +128,8 @@ func (r *Repository) Push(remote, branch string, forceWithLease bool) error {
 }
 
 func (r *Repository) CommitAll(message string) error {
-	return r.writeCommand("commit", "--all", "-m", message)
+	if err := r.writeCommand("add", "--all"); err != nil {
+		return err
+	}
+	return r.writeCommand("commit", "-m", message)
 }
