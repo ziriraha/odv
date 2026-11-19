@@ -32,20 +32,13 @@ var statusCmd = &cobra.Command{
 			}
 			wg.Go(func() {
 				repository := lib.GetRepository(repoName)
-				var repoWg sync.WaitGroup
-				var ahead, behind int
-				var changes []string
-
-				curBranch := repository.GetCurrentBranch()
-				repoWg.Go(func() {
-					remote := lib.RemoteOrigin
-					if repoName != "upgrade" {
-						remote = lib.GetRemoteForBranch(curBranch)
-					}
-					ahead, behind, _ = repository.GetAheadBehindInfo(remote, curBranch)
-				})
-				repoWg.Go(func() { changes, _ = repository.GetStatus() })
-				repoWg.Wait()
+				status, err := repository.GetBranchStatus()
+				if err != nil {
+					statuses[i] = repoStatus{name: repoName, status: views.RepoLine(repoName, "status error: %v\n", err)}
+					return
+				}
+				curBranch := status.Branch
+				ahead, behind := status.Ahead, status.Behind
 
 				output := strings.Builder{}
 				if ahead < 0 && behind < 0 {
@@ -60,7 +53,7 @@ var statusCmd = &cobra.Command{
 				}
 				output.WriteString("\n")
 				if !short {
-					for _, change := range changes {
+					for _, change := range status.Changes {
 						indicator := views.ColorizeStatusIndicator(change[0:2])
 						change = fmt.Sprintf("%s %s", indicator, change[3:])
 						fmt.Fprintf(&output, "   |%s\n", change)

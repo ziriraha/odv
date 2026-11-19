@@ -83,32 +83,85 @@ func (r *Repository) GetCurrentBranch() string {
 }
 
 func (r *Repository) GetStatus() ([]string, error) {
-	var changes []string
-	output, err := r.readCommand("status", "--porcelain")
+	output, err := r.readCommand("status", "--porcelain=v2")
 	if err != nil {
-		return changes, err
+		return nil, err
 	}
+	return parseStatus(output)
+}
+
+func parseStatus(output string) ([]string, error) {
+	var changes []string
 	for line := range strings.SplitSeq(output, "\n") {
-		line = strings.TrimRight(line, " \t\n\r")
-		if line != "" {
-			changes = append(changes, line)
+		if line == "" || strings.HasPrefix(line, "# ") {
+			continue
 		}
+		var fieldCount int
+		switch line[0] {
+		case '1':
+			fieldCount = 9
+		case '2':
+			fieldCount = 10
+		case 'u':
+			fieldCount = 11
+		case '?', '!':
+			if len(line) < 3 || line[1] != ' ' {
+				return nil, fmt.Errorf("invalid status record: %q", line)
+			}
+			changes = append(changes, strings.Repeat(line[:1], 2)+" "+line[2:])
+			continue
+		default:
+			continue // Ignore future record types.
+		}
+		fields := strings.SplitN(line, " ", fieldCount)
+		if len(fields) != fieldCount || len(fields[1]) != 2 {
+			return nil, fmt.Errorf("invalid status record: %q", line)
+		}
+		path := fields[fieldCount-1]
+		if line[0] == '2' {
+			destination, source, ok := strings.Cut(path, "\t")
+			if !ok {
+				return nil, fmt.Errorf("invalid rename/copy status record: %q", line)
+			}
+			path = source + " -> " + destination
+		}
+		changes = append(changes, strings.ReplaceAll(fields[1], ".", " ")+" "+path)
 	}
 	return changes, nil
 }
 
-func (r *Repository) GetAheadBehindInfo(remote, branch string) (ahead int, behind int, err error) {
-	output, err := r.readCommand("rev-list", "--left-right", "--count", fmt.Sprintf("%s...%s/%s", branch, remote, branch))
+type RepositoryStatus struct {
+	Branch  string
+	Ahead   int
+	Behind  int
+	Changes []string
+}
+
+func (r *Repository) GetBranchStatus() (RepositoryStatus, error) {
+	output, err := r.readCommand("status", "--porcelain=v2", "--branch", "--ahead-behind")
 	if err != nil {
-		return -1, -1, err
+		return RepositoryStatus{}, err
 	}
-	parts := strings.Fields(strings.TrimSpace(output))
-	if len(parts) < 2 {
-		return -1, -1, fmt.Errorf("unexpected rev-list output: %q", output)
+	return parseBranchStatus(output)
+}
+
+func parseBranchStatus(output string) (RepositoryStatus, error) {
+	status := RepositoryStatus{Ahead: -1, Behind: -1}
+	var err error
+	status.Changes, err = parseStatus(output)
+	if err != nil {
+		return status, err
 	}
-	fmt.Sscanf(parts[0], "%d", &ahead)
-	fmt.Sscanf(parts[1], "%d", &behind)
-	return ahead, behind, nil
+	for line := range strings.SplitSeq(output, "\n") {
+		if branch, ok := strings.CutPrefix(line, "# branch.head "); ok {
+			status.Branch = branch
+		} else if counts, ok := strings.CutPrefix(line, "# branch.ab "); ok {
+			if n, err := fmt.Sscanf(counts, "+%d -%d", &status.Ahead, &status.Behind); err != nil || n != 2 {
+				return status, fmt.Errorf("invalid ahead/behind status record: %q", line)
+			}
+		}
+	}
+	return status, nil
 }
 
 func (r *Repository) PullRebase(remote, branch string) error {
