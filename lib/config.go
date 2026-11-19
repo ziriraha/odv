@@ -9,32 +9,18 @@ import (
 )
 
 type OdooConfig struct {
-	Path    string `toml:"path"`
-	Command string `toml:"command"`
-}
-
-type DBConfig struct {
-	DSN    string `toml:"dsn"`
-	Prefix string `toml:"prefix"`
+	Path string `toml:"path"`
 }
 
 type Config struct {
 	Odoo         OdooConfig        `toml:"odoo"`
-	Database     DBConfig          `toml:"db"`
 	Repositories map[string]string `toml:"repositories"`
 }
-
-const defaultDSN = "postgres://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/postgres"
 
 func getDefaultConfig() Config {
 	return Config{
 		Odoo: OdooConfig{
-			Path:    ".",
-			Command: "python3 ./odoo/odoo-bin",
-		},
-		Database: DBConfig{
-			DSN:    defaultDSN,
-			Prefix: "odoo",
+			Path: ".",
 		},
 		Repositories: map[string]string{
 			".workspace": ".workspace",
@@ -75,7 +61,6 @@ func GetConfig() *Config {
 		}
 
 		cfg.Odoo.Path = os.ExpandEnv(cfg.Odoo.Path)
-		cfg.Database.DSN = os.ExpandEnv(cfg.Database.DSN)
 
 		userConfig = &cfg
 	})
