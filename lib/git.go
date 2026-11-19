@@ -17,7 +17,6 @@ type Repository struct {
 	lock            sync.RWMutex
 	getBranchesOnce sync.Once
 	path            string
-	Color           func(format string, a ...any) string
 	branches        []string
 }
 

@@ -49,7 +49,6 @@ var utilsCleanBranchesCmd = &cobra.Command{
 			branchesToKeep[branch] = struct{}{}
 		}
 
-		var deletedCount int
 		for _, branch := range workspaceRepo.GetBranches() {
 			if _, exists := branchesToKeep[branch]; !exists {
 				err := workspaceRepo.DeleteBranch(branch)
@@ -57,7 +56,6 @@ var utilsCleanBranchesCmd = &cobra.Command{
 					cmd.PrintErrf("Failed to delete branch '%s': %v\n", branch, err)
 				} else {
 					cmd.Printf("Deleted orphaned branch '%s'\n", branch)
-					deletedCount++
 				}
 			}
 		}

@@ -37,7 +37,6 @@ var pushCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		var states []*views.RepoOperationState
 		var extras []*pushRepoExtra
-		var repoNames []string
 		skipped := make(map[int]bool)
 
 		for _, repoName := range lib.GetSortedRepoNames() {
@@ -62,7 +61,6 @@ var pushCmd = &cobra.Command{
 
 			states = append(states, &s)
 			extras = append(extras, extra)
-			repoNames = append(repoNames, repoName)
 		}
 
 		if len(states)-len(skipped) == 0 {

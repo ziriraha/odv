@@ -34,27 +34,17 @@ func getDefaultConfig() Config {
 var (
 	userConfig     *Config
 	userConfigOnce sync.Once
-
-	userHome     string
-	userHomeOnce sync.Once
 )
-
-func GetUserHome() string {
-	userHomeOnce.Do(func() {
-		var err error
-		userHome, err = os.UserHomeDir()
-		if err != nil {
-			panic("Failed to get user home directory: " + err.Error())
-		}
-	})
-	return userHome
-}
 
 func GetConfig() *Config {
 	userConfigOnce.Do(func() {
 		cfg := getDefaultConfig()
 
-		configPath := filepath.Join(GetUserHome(), ".odvrc")
+		userHome, err := os.UserHomeDir()
+		if err != nil {
+			panic("Failed to get user home directory: " + err.Error())
+		}
+		configPath := filepath.Join(userHome, ".odvrc")
 		data, err := os.ReadFile(configPath)
 		if err == nil {
 			toml.Unmarshal(data, &cfg)

@@ -53,14 +53,6 @@ func GetSortedRepoNames() []string {
 	return sortedRepoNames
 }
 
-func GetRepositoryByIndex(index int) *Repository {
-	repoNames := GetSortedRepoNames()
-	if index < 0 || index >= len(repoNames) {
-		panic(fmt.Sprintf("Repository index out of range: %d", index))
-	}
-	return GetRepository(repoNames[index])
-}
-
 func GetAllBranches() []string {
 	var branches []string
 	for repoName, repo := range GetRepositories() {

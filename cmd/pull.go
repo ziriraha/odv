@@ -34,7 +34,6 @@ var pullCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		var states []*views.RepoOperationState
 		var extras []*pullRepoExtra
-		var repoNames []string
 
 		for _, repoName := range lib.GetSortedRepoNames() {
 			if repoName == ".workspace" {
@@ -53,7 +52,6 @@ var pullCmd = &cobra.Command{
 
 			states = append(states, &s)
 			extras = append(extras, extra)
-			repoNames = append(repoNames, repoName)
 		}
 
 		failCount, err := views.RepoBranchSpinnerView{

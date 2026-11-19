@@ -61,7 +61,6 @@ var updateCmd = &cobra.Command{
 		var states []*views.RepoOperationState
 		var extras []*updateRepoExtra
 		var repoNames []string
-		skipped := make(map[int]bool)
 
 		for _, repoName := range lib.GetSortedRepoNames() {
 			repository := lib.GetRepository(repoName)
@@ -91,15 +90,14 @@ var updateCmd = &cobra.Command{
 			repoNames = append(repoNames, repoName)
 		}
 
-		if len(states)-len(skipped) == 0 {
+		if len(states) == 0 {
 			cmd.Println("No repositories to update.")
 			return
 		}
 
 		failCount, err := views.RepoBranchSpinnerView{
-			Title:          "Updating repositories",
-			States:         states,
-			SkippedIndices: skipped,
+			Title:  "Updating repositories",
+			States: states,
 			LaunchOp: func(i int) tea.Cmd {
 				return fetchNextBranch(i, lib.GetRepository(repoNames[i]), states[i], extras[i])
 			},
@@ -112,12 +110,6 @@ var updateCmd = &cobra.Command{
 				return nil
 			},
 			RenderRepo: func(i int, state *views.RepoOperationState) string {
-				if skipped[i] {
-					return fmt.Sprintf("%s %s - skipped (%s)\n",
-						views.FaintStyle.Render("⊘"),
-						views.RenderRepoName(state.Name),
-						views.FaintStyle.Render("no remote found"))
-				}
 				extra := extras[i]
 				switch state.Status {
 				case views.StatusInProgress:

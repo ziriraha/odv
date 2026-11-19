@@ -18,12 +18,7 @@ var statusCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		short, _ := cmd.Flags().GetBool("short")
 
-		type repoStatus struct {
-			name   string
-			status string
-		}
-
-		statuses := make([]repoStatus, len(lib.GetSortedRepoNames()))
+		statuses := make([]string, len(lib.GetSortedRepoNames()))
 		var wg sync.WaitGroup
 
 		for i, repoName := range lib.GetSortedRepoNames() {
@@ -34,7 +29,7 @@ var statusCmd = &cobra.Command{
 				repository := lib.GetRepository(repoName)
 				status, err := repository.GetBranchStatus()
 				if err != nil {
-					statuses[i] = repoStatus{name: repoName, status: views.RepoLine(repoName, "status error: %v\n", err)}
+					statuses[i] = views.RepoLine(repoName, "status error: %v\n", err)
 					return
 				}
 				curBranch := status.Branch
@@ -59,13 +54,13 @@ var statusCmd = &cobra.Command{
 						fmt.Fprintf(&output, "   |%s\n", change)
 					}
 				}
-				statuses[i] = repoStatus{name: repoName, status: output.String()}
+				statuses[i] = output.String()
 			})
 		}
 		wg.Wait()
 
 		for _, status := range statuses {
-			cmd.Print(status.status)
+			cmd.Print(status)
 		}
 	},
 }
