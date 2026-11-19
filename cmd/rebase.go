@@ -66,7 +66,7 @@ var rebaseCmd = &cobra.Command{
 			curBranch := repository.GetCurrentBranch()
 			s := views.NewRepoOperationState(repoName)
 
-			version := lib.DetectVersion(curBranch)
+			version := lib.GetVersion(curBranch)
 			extra := &rebaseRepoExtra{branch: version}
 			idx := len(states)
 

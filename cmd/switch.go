@@ -73,7 +73,7 @@ var switchCmd = &cobra.Command{
 			cmd.PrintErrf("branch '%s' was not found\n", selectedBranch)
 			os.Exit(1)
 		}
-		version := lib.DetectVersion(selectedBranch)
+		version := lib.GetVersion(selectedBranch)
 
 		repoBranches := make(map[string]string)
 		for repoName, repository := range lib.GetRepositories() {

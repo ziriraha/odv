@@ -2,28 +2,27 @@ package lib
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 )
 
-func DetectVersion(branch string) string {
-	if strings.HasPrefix(branch, "saas-") {
-		return "saas-" + strings.SplitN(branch[5:], "-", 2)[0]
-	}
-	return strings.SplitN(branch, "-", 2)[0]
-}
+var (
+	versionPrefixPattern = regexp.MustCompile(`^(master|(?:saas-)?[0-9]+\.[0-9]+)(?:-|$)`)
+	versionBranchPattern = regexp.MustCompile(`^(master|(?:saas-)?[0-9]+\.[0-9]+)$`)
+)
 
+// GetVersion returns the base version branch, defaulting to master for unrecognized names.
 func GetVersion(branch string) string {
-	version := DetectVersion(branch)
-	if strings.HasPrefix(version, "saas-") {
-		return version[5:]
+	if match := versionPrefixPattern.FindStringSubmatch(branch); match != nil {
+		return match[1]
 	}
-	return version
+	return FallbackBranch
 }
 
 func IsVersionBranch(branch string) bool {
-	return branch == DetectVersion(branch)
+	return versionBranchPattern.MatchString(branch)
 }
 
 func GetRemoteForBranch(branch string) string {
@@ -35,8 +34,8 @@ func GetRemoteForBranch(branch string) string {
 
 func SortBranches(branches []string) {
 	slices.SortFunc(branches, func(a, b string) int {
-		aVersion := GetVersion(a)
-		bVersion := GetVersion(b)
+		aVersion := strings.TrimPrefix(GetVersion(a), "saas-")
+		bVersion := strings.TrimPrefix(GetVersion(b), "saas-")
 		comparison := strings.Compare(aVersion, bVersion)
 		if comparison != 0 {
 			return -comparison
