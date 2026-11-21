@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -31,7 +30,7 @@ var pullCmd = &cobra.Command{
 	Use:   "pull",
 	Short: "Pulls current branch.",
 	Long:  "Will pull (ff-only) the current branch in all three odoo repositories.",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		var states []*views.RepoOperationState
 		var extras []*pullRepoExtra
 
@@ -75,12 +74,12 @@ var pullCmd = &cobra.Command{
 		}.Run()
 
 		if err != nil {
-			cmd.PrintErrln(err)
-			os.Exit(1)
+			return err
 		}
 		if failCount > 0 {
-			os.Exit(1)
+			return fmt.Errorf("pull failed in %d repositories", failCount)
 		}
+		return nil
 	},
 }
 

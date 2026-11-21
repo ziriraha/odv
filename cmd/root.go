@@ -8,8 +8,10 @@ import (
 )
 
 var rootCmd = &cobra.Command{
-	Use:   "odv",
-	Short: "An all in one tool for Odoo development.",
+	Use:           "odv",
+	Short:         "An all in one tool for Odoo development.",
+	SilenceErrors: true,
+	SilenceUsage:  true,
 }
 
 func Execute() {
@@ -17,7 +19,8 @@ func Execute() {
 	rootCmd.SetErr(os.Stderr)
 	rootCmd.SetErrPrefix(views.ErrorStyle.Render("ERROR "))
 
-	if rootCmd.Execute() != nil {
+	if err := rootCmd.Execute(); err != nil {
+		rootCmd.PrintErrln(err)
 		os.Exit(1)
 	}
 }

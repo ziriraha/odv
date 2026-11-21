@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"time"
@@ -43,12 +42,12 @@ var switchCmd = &cobra.Command{
 	Short: "Switch to an existing branch.",
 	Long:  "If a branch is specified, switch to it directly. If no branch is specified, displays a list to choose from.",
 	Args:  cobra.MaximumNArgs(1),
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		var selectedBranch string
 		branches := lib.GetAllBranches()
 		if len(branches) == 0 {
 			cmd.Println("No branches found.")
-			os.Exit(1)
+			return nil
 		}
 
 		if len(args) == 0 {
@@ -58,11 +57,10 @@ var switchCmd = &cobra.Command{
 			}.Run()
 
 			if err != nil {
-				cmd.PrintErrf("Error running program: %v\n", err)
-				os.Exit(1)
+				return fmt.Errorf("branch selection failed: %w", err)
 			}
 			if choice == "" {
-				return
+				return nil
 			}
 			selectedBranch = choice
 		} else {
@@ -70,8 +68,7 @@ var switchCmd = &cobra.Command{
 		}
 
 		if !slices.Contains(branches, selectedBranch) {
-			cmd.PrintErrf("branch '%s' was not found\n", selectedBranch)
-			os.Exit(1)
+			return fmt.Errorf("branch %q was not found", selectedBranch)
 		}
 		version := lib.GetVersion(selectedBranch)
 
@@ -91,8 +88,7 @@ var switchCmd = &cobra.Command{
 					if !repository.BranchExists(branchName) {
 						branchName = lib.FallbackBranch
 						if !repository.BranchExists(branchName) {
-							cmd.PrintErrf("no suitable branch found for '%s' in repo '%s' (tried: %s, %s, %s)\n", selectedBranch, repoName, selectedBranch, version, lib.FallbackBranch)
-							os.Exit(1)
+							return fmt.Errorf("no suitable branch found for %q in repo %q (tried: %s, %s, %s)", selectedBranch, repoName, selectedBranch, version, lib.FallbackBranch)
 						}
 					}
 				}
@@ -140,12 +136,12 @@ var switchCmd = &cobra.Command{
 		}.Run()
 
 		if err != nil {
-			cmd.PrintErrln(err)
-			os.Exit(1)
+			return err
 		}
 		if failCount > 0 {
-			os.Exit(1)
+			return fmt.Errorf("switch failed in %d repositories", failCount)
 		}
+		return nil
 	},
 }
 

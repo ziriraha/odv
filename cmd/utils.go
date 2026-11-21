@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"os"
+	"fmt"
 	"strconv"
 
 	"github.com/spf13/cobra"
@@ -19,29 +19,28 @@ var utilsKillCmd = &cobra.Command{
 	Short: "Find and kill process by port (default 8069).",
 	Long:  "Finds the pid of the process listening on port (default 8069) and kills it.",
 	Args:  cobra.MaximumNArgs(1),
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		var err error
 		port := 8069
 		if len(args) == 1 {
 			port, err = strconv.Atoi(args[0])
 			if err != nil {
-				cmd.PrintErrln("Invalid port number:", err)
-				os.Exit(1)
+				return fmt.Errorf("invalid port number: %w", err)
 			}
 		}
 		err = lib.KillProcessByPort(port)
 		if err != nil {
-			cmd.PrintErrln("Failed to kill process:", err)
-			os.Exit(1)
+			return fmt.Errorf("failed to kill process: %w", err)
 		}
 		cmd.Printf("Process running in %d killed successfully.\n", port)
+		return nil
 	},
 }
 
 var utilsCleanBranchesCmd = &cobra.Command{
 	Use:   "clean-branches",
 	Short: "Clean up local .workspace git branches that have been deleted in other repos.",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		workspaceRepo := lib.GetRepository(".workspace")
 		branchesToKeep := make(map[string]struct{})
 		branchesToKeep["main"] = struct{}{} // always keep main branch
@@ -59,6 +58,7 @@ var utilsCleanBranchesCmd = &cobra.Command{
 				}
 			}
 		}
+		return nil
 	},
 }
 
@@ -66,7 +66,7 @@ var utilsDeleteBranchCmd = &cobra.Command{
 	Use:   "delete-branch <branch>",
 	Short: "Delete the specified branch in all repositories.",
 	Args:  cobra.ExactArgs(1),
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		branchToDelete := args[0]
 		for repoName, repository := range lib.GetRepositories() {
 			if repository.BranchExists(branchToDelete) {
@@ -78,6 +78,7 @@ var utilsDeleteBranchCmd = &cobra.Command{
 				}
 			}
 		}
+		return nil
 	},
 }
 

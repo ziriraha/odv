@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -52,7 +51,7 @@ var rebaseCmd = &cobra.Command{
 	Use:   "rebase",
 	Short: "Rebase current branch on its version branch.",
 	Long:  "Will run git pull --rebase origin <versionBranch> on all repositories. Conflicts are left for the user to resolve.",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		var states []*views.RepoOperationState
 		var extras []*rebaseRepoExtra
 		var repoNames []string
@@ -82,7 +81,7 @@ var rebaseCmd = &cobra.Command{
 
 		if len(states)-len(skipped) == 0 {
 			cmd.Println("Nothing to rebase.")
-			return
+			return nil
 		}
 
 		_, err := views.RepoBranchSpinnerView{
@@ -126,9 +125,9 @@ var rebaseCmd = &cobra.Command{
 		}.Run()
 
 		if err != nil {
-			cmd.PrintErrln(err)
-			os.Exit(1)
+			return err
 		}
+		return nil
 	},
 }
 

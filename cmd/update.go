@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -57,7 +56,7 @@ var updateCmd = &cobra.Command{
 	Use:   "update",
 	Short: "Update all version branches.",
 	Long:  "Will fetch (refspec) all version branches in all odoo repositories.",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		var states []*views.RepoOperationState
 		var extras []*updateRepoExtra
 		var repoNames []string
@@ -92,7 +91,7 @@ var updateCmd = &cobra.Command{
 
 		if len(states) == 0 {
 			cmd.Println("No repositories to update.")
-			return
+			return nil
 		}
 
 		failCount, err := views.RepoBranchSpinnerView{
@@ -127,12 +126,12 @@ var updateCmd = &cobra.Command{
 		}.Run()
 
 		if err != nil {
-			cmd.PrintErrln(err)
-			os.Exit(1)
+			return err
 		}
 		if failCount > 0 {
-			os.Exit(1)
+			return fmt.Errorf("update failed in %d repositories", failCount)
 		}
+		return nil
 	},
 }
 

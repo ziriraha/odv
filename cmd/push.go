@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -34,7 +33,7 @@ var pushCmd = &cobra.Command{
 	Use:   "push",
 	Short: "Pushes current branch to dev remote.",
 	Long:  "Pushes the current branch in all repositories to the dev remote. Skips version branches.",
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		var states []*views.RepoOperationState
 		var extras []*pushRepoExtra
 		skipped := make(map[int]bool)
@@ -65,7 +64,7 @@ var pushCmd = &cobra.Command{
 
 		if len(states)-len(skipped) == 0 {
 			cmd.Println("No repositories on non-version branches to push.")
-			return
+			return nil
 		}
 
 		failCount, err := views.RepoBranchSpinnerView{
@@ -96,12 +95,12 @@ var pushCmd = &cobra.Command{
 		}.Run()
 
 		if err != nil {
-			cmd.PrintErrln(err)
-			os.Exit(1)
+			return err
 		}
 		if failCount > 0 {
-			os.Exit(1)
+			return fmt.Errorf("push failed in %d repositories", failCount)
 		}
+		return nil
 	},
 }
 
