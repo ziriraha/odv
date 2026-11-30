@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/ziriraha/odv/lib"
 )
 
 type branchName string
@@ -52,6 +53,7 @@ func (m branchListModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		keypress := msg.String()
 		if keypress == "ctrl+c" {
+			lib.CancelCommands()
 			m.quitting = true
 			return m, tea.Quit
 		}
@@ -111,7 +113,8 @@ func (cfg BranchSelectListView) Run() (string, error) {
 	l.Styles.PaginationStyle = ListPaginationStyle
 	l.Styles.HelpStyle = ListHelpStyle
 
-	p := tea.NewProgram(branchListModel{list: l}, tea.WithAltScreen())
+	p := tea.NewProgram(branchListModel{list: l}, tea.WithAltScreen(),
+		tea.WithContext(lib.CommandContext), tea.WithoutSignalHandler())
 	finalModel, err := p.Run()
 	if err != nil {
 		return "", fmt.Errorf("error running program: %w", err)

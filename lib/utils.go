@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -67,21 +66,12 @@ func GetAllBranches() []string {
 	return slices.Compact(branches)
 }
 
-func runCommand(name string, args ...string) (string, error) {
-	cmd := exec.Command(name, args...)
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		err = fmt.Errorf("%w: %v", err, string(output))
-	}
-	return string(output), err
-}
-
 func KillProcessByPort(port int) error {
 	if port <= 0 || port > 65535 {
 		return fmt.Errorf("invalid port number: %d", port)
 	}
 
-	pid, err := exec.Command("lsof", "-ti", fmt.Sprintf(":%d", port)).CombinedOutput()
+	pid, err := runCommand("lsof", "-ti", fmt.Sprintf(":%d", port))
 	if err != nil || len(pid) == 0 {
 		return fmt.Errorf("no process found listening on port %d", port)
 	}

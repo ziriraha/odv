@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/ziriraha/odv/lib"
 )
 
 type OperationStatus int
@@ -89,8 +90,11 @@ func (cfg RepoBranchSpinnerView) Run() (failCount int, err error) {
 		states:         cfg.States,
 		skippedIndices: cfg.SkippedIndices,
 		config:         cfg,
-	})
+	}, tea.WithContext(lib.CommandContext), tea.WithoutSignalHandler())
 	finalModel, err := p.Run()
+	if lib.CommandContext.Err() != nil {
+		return 0, lib.CommandContext.Err()
+	}
 	if err != nil {
 		return 0, fmt.Errorf("error running program: %w", err)
 	}
@@ -113,6 +117,9 @@ type repoBranchSpinnerModel struct {
 }
 
 func (m repoBranchSpinnerModel) Init() tea.Cmd {
+	if m.totalRepos == 0 {
+		return tea.Quit
+	}
 	cmds := make([]tea.Cmd, 0, len(m.states)*2)
 	for i := range m.states {
 		if m.skippedIndices[i] {
@@ -133,6 +140,13 @@ func (m repoBranchSpinnerModel) Init() tea.Cmd {
 
 func (m repoBranchSpinnerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		if msg.String() == "ctrl+c" {
+			lib.CancelCommands()
+			return m, tea.Quit
+		}
+		return m, nil
+
 	case RepoOperationDoneMsg:
 		state := m.states[msg.RepoIndex]
 		state.Duration = msg.Duration
